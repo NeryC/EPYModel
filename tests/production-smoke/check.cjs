@@ -2,6 +2,17 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const { chromium } = require('playwright-core');
 const serverChromium = require('@sparticuz/chromium');
+const path=require('node:path');
+const {tmpdir}=require('node:os');
+async function openBrowser(){
+  const buildDir=path.dirname(require.resolve('@sparticuz/chromium'));
+  const lambdaFS=require(path.join(buildDir,'lambdafs.js')).default;
+  await lambdaFS.inflate(path.join(buildDir,'../bin/al2023.tar.br'));
+  const libraryPath=path.join(tmpdir(),'al2023/lib');
+  const env={...process.env, LD_LIBRARY_PATH:[libraryPath,process.env.LD_LIBRARY_PATH].filter(Boolean).join(':'),FONTCONFIG_PATH:path.join(tmpdir(),'fonts')};
+  const args=serverChromium.args.filter(arg=>!['--disable-web-security','--disable-site-isolation-trials','--allow-running-insecure-content','--ignore-certificate-errors'].includes(arg));
+  return chromium.launch({args,env,executablePath:await serverChromium.executablePath(),headless:true});
+}
 
 async function simulate(page, capacity) {
   await page.locator('#uci_input').fill(String(capacity));
@@ -38,13 +49,13 @@ async function simulate(page, capacity) {
 async function main() {
   assert.equal(process.env.VERCEL_ENV, 'preview', 'Verificación exclusiva de vista previa');
   await fs.mkdir('report', {recursive:true});
-  const browser=await chromium.launch({args:serverChromium.args,executablePath:await serverChromium.executablePath(),headless:true});
+  const browser=await openBrowser();
   try {
     const page=await browser.newPage({locale:'es-PY',viewport:{width:1366,height:920}});
     const site='https://epy-model-seven.vercel.app/Simulador';
-    const response=await page.goto(site,{waitUntil:'domcontentloaded',timeout:60000});
+    const response=await page.goto(site,{waitUntil:'load',timeout:60000});
     assert.equal(response.status(),200);
-    await page.locator('#uci_input').waitFor();
+    await page.locator('#uci_input').waitFor({timeout:60000});
     const dictionary=await page.request.get('https://epy-model-seven.vercel.app/locales/es/common.json');
     assert.match((await dictionary.json())['uci-setting-description'], /los pacientes críticos que esperan/);
     const limited=await simulate(page, 1);
