@@ -65,7 +65,7 @@
   "uci-simulation": "Occupied ICU beds",
   "uci-subtitle": "Number of intensive care unit beds utilized",
   "uci-setting": "ICU beds available",
-  "uci-setting-description": "Number of intensive care unit beds available. ({{min}} – {{max}})",
+  "uci-setting-description": "Beds available from day one ({{min}} – {{max}}). When beds run out, critically ill patients waiting for a bed are counted under Hospitalized and modeled mortality increases.",
   "reported": "Reported",
   "reported-title": "Projection of possible new Infected/Daily reported",
   "reported-subtitle": "Estimated number of new daily cases that could occur in the future, based on current data and epidemiological trends. This projection helps anticipate the outbreak's evolution and supports effective public health planning.",

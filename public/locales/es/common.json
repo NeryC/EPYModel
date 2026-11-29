@@ -65,7 +65,7 @@
   "uci-simulation": "Camas UCI ocupadas",
   "uci-subtitle": "Número de camas de unidad de cuidados intensivos utilizadas",
   "uci-setting": "Camas UCI disponibles",
-  "uci-setting-description": "Número de camas de unidad de cuidados intensivos disponibles. ({{min}} – {{max}})",
+  "uci-setting-description": "Camas disponibles desde el primer día ({{min}} – {{max}}). Si faltan camas, los pacientes críticos que esperan se cuentan en Hospitalizados y aumenta la mortalidad simulada.",
   "reported": "Reportado",
   "reported-title": "Proyección de posibles nuevos infectados diarios",
   "reported-subtitle": "Estimación del número de nuevos casos diarios que podrían registrarse en el futuro, basada en datos actuales y tendencias epidemiológicas. Esta proyección permite anticipar la evolución del brote y planificar respuestas sanitarias adecuadas.",
