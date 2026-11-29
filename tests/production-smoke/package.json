@@ -1,0 +1,9 @@
+{
+  "name": "epymodel-production-smoke",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@sparticuz/chromium": "131.0.1",
+    "playwright-core": "1.49.1"
+  }
+}

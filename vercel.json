@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "installCommand": "npm install --prefix tests/production-smoke --no-audit --no-fund",
+  "buildCommand": "node tests/production-smoke/check.cjs",
+  "outputDirectory": "report"
+}
