@@ -65,6 +65,10 @@ async function main() {
     assert.equal(limited.peak,1);
     assert.ok(spare.peak>1 && spare.peak<5000);
     assert.ok(limited.newDeaths>spare.newDeaths);
+    // Comparar la versión publicada con los valores de referencia del mismo ajuste.
+    assert.equal(Math.round(limited.newDeaths),1941);
+    assert.equal(Math.round(spare.peak),168);
+    assert.equal(Math.round(spare.newDeaths),1514);
     const result=JSON.stringify({site,limited,spare},null,2);
     console.log(result);
     await fs.writeFile('report/result.json', result);
