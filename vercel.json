@@ -1,6 +1,6 @@
 {
   "framework": null,
   "installCommand": "node --version",
-  "buildCommand": "node tests/production-smoke/check-api.cjs",
+  "buildCommand": "node tests/production-smoke/check-page.cjs",
   "outputDirectory": "report"
 }
