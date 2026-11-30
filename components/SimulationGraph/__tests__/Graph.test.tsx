@@ -63,5 +63,8 @@ describe("SimulationGraph/Graph — eje Y", () => {
     expect(ticks.some((t) => /k$/.test(t ?? ""))).toBe(true);
     // Sin la división por 1000, ningún tick debería ser un número chico como "24.5"
     expect(ticks).not.toContain("24.5");
+    const line = container.querySelector(".simulation-value")?.getAttribute("d");
+    expect(line?.match(/L/g)).toHaveLength(deaths.length - 1);
+    expect(line).not.toContain("C");
   });
 });
