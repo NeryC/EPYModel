@@ -81,6 +81,11 @@ async function main(){
  const pageBrowser=await openBrowser();
  try {
   const page=await pageBrowser.newPage({locale:'en',viewport:{width:1366,height:920}});
+  for(const language of ['es','en']){
+    const response=await page.request.get('https://epy-model-seven.vercel.app/locales/'+language+'/common.json');
+    assert.equal(response.status(),200);
+    assert.match((await response.json())['rt-list-description'],/23/);
+  }
   const result=await verify(page,'https://epy-model-seven.vercel.app','report');
   await fs.mkdir('report',{recursive:true});
   await fs.writeFile('report/index.html','<pre>'+JSON.stringify(result)+'</pre>');
