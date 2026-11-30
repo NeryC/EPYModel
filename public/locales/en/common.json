@@ -1,8 +1,3 @@
-  "rt-list-description": "Target Rt for each 30-day month. Transmission changes gradually from 7 days before to 7 days after each monthly boundary. For example, the second target starts influencing transmission from day 23. Effective Rt also changes with the susceptible population.",
-  "ward-total": "Total on ward",
-  "ward-ordinary": "Ward care only",
-  "ward-waiting": "Waiting for ICU",
-  "ward-description": "People on the general ward each day, including critically ill patients waiting for an ICU bed. The table separates the two groups.",
 {
   "language": "en",
   "es": "SPANISH",
@@ -29,7 +24,7 @@
   "all-rights-reserved": "All Rights Reserved.",
   "chart-setting": "Chart Settings",
   "rt-list": "Rt per month",
-  "rt-list-description": "Effective Rt for each month: how many people, on average, each infected person infects at the start of that month (already accounting for immunity). If it's above 1, the infection spreads; if below 1, it slows down. (0 – 2.0)",
+  "rt-list-description": "Target Rt for each 30-day month. Transmission changes gradually from 7 days before to 7 days after each monthly boundary. For example, the second target starts influencing transmission from day 23. Effective Rt also changes with the susceptible population.",
   "smoothed-data": "Smoothed data",
   "smoothed-data-description": "Apply interpolation to the graph data, generating smoother curves instead of straight lines between points.",
   "date-range": "Date range",
@@ -156,5 +151,9 @@
   "rt-month-group": "Rt month {{month}}",
   "rt-month-decrease": "Decrease Rt month {{month}}",
   "rt-month-value": "Rt value month {{month}}",
-  "rt-month-increase": "Increase Rt month {{month}}"
+  "rt-month-increase": "Increase Rt month {{month}}",
+  "ward-total": "Total on ward",
+  "ward-ordinary": "Ward care only",
+  "ward-waiting": "Waiting for ICU",
+  "ward-description": "People on the general ward each day, including critically ill patients waiting for an ICU bed. The table separates the two groups."
 }
