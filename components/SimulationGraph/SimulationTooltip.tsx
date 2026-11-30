@@ -5,6 +5,7 @@ import * as d3 from "d3";
 interface SimulationData {
   day: number;
   value: number | null;
+  demand?: number;
 }
 
 // Type guards for better type safety
@@ -164,22 +165,22 @@ const SimulationTooltip = ({
       const insideContent = content
         .append("g")
         .attr("transform", "translate(6,5)");
-      insideContent.append("circle").attr("r", 6).attr("fill", TOOLTIP_COLOR);
       const rawValue = actualData[VALUE_FIELD] as number;
-      insideContent
-        .append("text")
-        .attr("class", "performanceItemMarketValue")
+      const format = (n: number) => Math.round(n).toLocaleString(i18n.language);
+      const rows = actualData.demand == null ? [format(rawValue)] : [
+        `${t("icu-occupied")}: ${format(rawValue)}`,
+        `${t("icu-demand")}: ${format(actualData.demand)}`,
+        `${t("icu-waiting")}: ${format(actualData.demand - rawValue)}`,
+      ];
+      insideContent.selectAll("text").data(rows).join("text")
+        .attr("x", TEXT_OFFSET.x)
+        .attr("y", (_, index) => TEXT_OFFSET.y + index * 17)
         .attr("fill", "white")
-        .attr("font-family", "Nunito, sans-serif")
-        .text(Math.round(rawValue).toLocaleString(i18n.language));
+        .text(label => label);
 
       baseXPos = xScale(actualData[DATE_FIELD]);
       placeDots(actualData, TOOLTIP_COLOR, baseXPos);
 
-      d3.selectAll(".performanceItemMarketValue").attr(
-        "transform",
-        `translate(${TEXT_OFFSET.x},${TEXT_OFFSET.y})`,
-      );
       drawLine(baseXPos);
       drawContent(baseXPos, (e as any).layerY || e.clientY);
       drawBackground();
@@ -195,6 +196,7 @@ const SimulationTooltip = ({
       drawBackground,
       placeDots,
       i18n.language,
+      t,
     ],
   );
 

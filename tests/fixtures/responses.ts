@@ -22,7 +22,7 @@ export const fakeSimulationResponse = {
   immune: [fakeDataPoint("day-0", 0), fakeDataPoint("day-1", 0)],
   infectious: [fakeDataPoint("day-0", 1), fakeDataPoint("day-1", 1)],
   susceptible: [fakeDataPoint("day-0", 1000), fakeDataPoint("day-1", 999)],
-  uci: [fakeDataPoint("day-0", 0), fakeDataPoint("day-1", 0)],
+  uci: [0, 1].map(day => ({ ...fakeDataPoint(`day-${day}`, 0), demand: 0 })),
 };
 
 /** Respuesta de GET /api/v1/simulation-defaults (valores reales del CSV del modelo R). */

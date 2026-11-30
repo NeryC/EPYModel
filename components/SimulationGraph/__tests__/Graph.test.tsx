@@ -30,6 +30,26 @@ describe("SimulationGraph/Graph — eje Y", () => {
     expect(container.textContent).not.toContain("×1,000");
   });
 
+  it("separa la demanda de las camas ocupadas y deja espacio sobre el pico", () => {
+    const data = [
+      { day: 0, value: 25, demand: 25 },
+      { day: 1, value: 100, demand: 168 },
+      { day: 2, value: 100, demand: 150 },
+    ];
+    const graph = <Graph type="uci" data={data} uciThreshold={100} />;
+    const { container, rerender } = render(graph);
+    rerender(<Graph type="uci" data={[...data]} uciThreshold={100} />);
+    const path = (selector: string) => container.querySelector(selector)?.getAttribute("d");
+    expect(path(".icu-demand")).toMatch(/^M/);
+    expect(path(".simulation-value")).toMatch(/^M/);
+    expect(path(".icu-demand")).not.toBe(path(".simulation-value"));
+    expect(path(".simulation-value")).not.toContain("C");
+    const peakY = Number(path(".icu-demand")!.split("L")[1].split(",")[1]);
+    const occupiedY = Number(path(".simulation-value")!.split("L")[1].split(",")[1]);
+    expect(peakY).toBeGreaterThan(0);
+    expect(peakY).toBeLessThan(occupiedY);
+  });
+
   it("el eje Y arranca en 0 y usa unidades legibles (k)", () => {
     const { container, rerender } = render(
       <Graph type="cumulative_deaths" data={deaths} />,

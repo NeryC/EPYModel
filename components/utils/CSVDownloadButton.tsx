@@ -17,6 +17,9 @@ const CSVDownloadButton = memo(({ type, data }: CSVDownloadButtonProps) => {
     if (!data) return;
     
     const headers = csvHeaders(type);
+    if (type === "uci" && data.some(point => point.demand != null)) {
+      headers.push({ label: "demand", key: "demand" }, { label: "waiting", key: "waiting" });
+    }
     const csvContent = [
       headers.map(h => h.label).join(','),
       ...data.map(row => 

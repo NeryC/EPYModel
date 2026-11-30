@@ -33,7 +33,7 @@ const simulation = {
   immune: [{ day: 0, value: 0 }],
   infectious: [{ day: 0, value: 1 }],
   susceptible: [{ day: 0, value: 1000 }],
-  uci: [{ day: 0, value: 0 }],
+  uci: [{ day: 0, value: 0, demand: 0 }],
 };
 
 const simulationDefaults = {
