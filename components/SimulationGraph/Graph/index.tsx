@@ -20,7 +20,9 @@ const Graph = ({
   data: any[];
   uciThreshold?: number | null;
 }) => {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
+  const isIcu = type === "uci";
+  const peakDemand = isIcu ? d3.max(data, point => point.demand as number | undefined) : undefined;
   const svgChartRef = useRef<SVGSVGElement | null>(null);
   const yAxisRef = useRef<SVGGElement | null>(null);
   const xAxisRef = useRef<SVGGElement | null>(null);
@@ -46,9 +48,13 @@ const Graph = ({
     includeZero: true,
   });
   const yDomain = useMemo(
-    () =>
-      d3.scaleLinear().domain(yDataDomain).nice().domain() as [number, number],
-    [yDataDomain],
+    () => {
+      const domain = isIcu
+        ? [0, Math.max(yDataDomain[1], peakDemand ?? 0) * 1.06]
+        : yDataDomain;
+      return d3.scaleLinear().domain(domain).nice().domain() as [number, number];
+    },
+    [isIcu, peakDemand, yDataDomain],
   );
   const yScale = useCreateScale({
     range: [height - bottom, 0],
@@ -69,6 +75,7 @@ const Graph = ({
 
   const baseLineData = {
     xField: dayField,
+    isSmooth: !isIcu,
   };
 
   const dataLine = basicDeclareLineD3(baseLineData, valueField);
@@ -90,7 +97,6 @@ const Graph = ({
     drawLines(
       dataLine,
       svgChart,
-      type,
       xScale,
       yScale,
       data,
@@ -114,6 +120,26 @@ const Graph = ({
 
   return (
     <div className="w-full relative" ref={containerRef}>
+      {isIcu && (
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-700">
+          <span>
+            <span aria-hidden="true" className="mr-1 inline-block w-4 align-middle border-t-2 border-blue-700" />
+            {t("icu-occupied")}
+          </span>
+          {peakDemand !== undefined && (
+            <span>
+              <span aria-hidden="true" className="mr-1 inline-block w-4 align-middle border-t-2 border-dashed border-amber-700" />
+              {t("icu-demand")}
+            </span>
+          )}
+          {uciThreshold != null && (
+            <span>
+              <span aria-hidden="true" className="mr-1 inline-block w-4 align-middle border-t border-dashed border-slate-500" />
+              {t("icu-capacity", { beds: uciThreshold.toLocaleString(i18n.language) })}
+            </span>
+          )}
+        </div>
+      )}
       <svg
         id={type}
         width={svgWidth}
@@ -142,17 +168,11 @@ const Graph = ({
             ref={xAxisRef}
             transform={`translate(0,${height - bottom})`}
           />
-
-          <g id="Lines" clipPath={`url(#${clip})`}>
-            <path
-              clipPath={`url(#${clip})`}
-              id={type}
-              stroke="blue"
-              strokeWidth={2}
-              fill="none"
-              opacity={1}
-            />
-          </g>
+          {isIcu && (
+            <text x={(width - right) / 2} y={height - 1} textAnchor="middle" fontSize={11} fill="#4b5563">
+              {t("day")}
+            </text>
+          )}
 
           {uciThreshold != null && yScale(uciThreshold) >= 0 && (
             <line
@@ -160,12 +180,22 @@ const Graph = ({
               x2={width - right}
               y1={yScale(uciThreshold)}
               y2={yScale(uciThreshold)}
-              stroke="red"
+              stroke="#64748b"
               strokeWidth={1.5}
               strokeDasharray="6 3"
               opacity={0.8}
             />
           )}
+          <g id="Lines" clipPath={`url(#${clip})`}>
+            {peakDemand !== undefined && (
+              <path
+                className="icu-demand"
+                d={basicDeclareLineD3(baseLineData, "demand")(xScale, yScale)(data) ?? undefined}
+                stroke="#b45309" strokeWidth={2} strokeDasharray="5 3" fill="none"
+              />
+            )}
+            <path className="simulation-value" stroke={isIcu ? "#1d4ed8" : "blue"} strokeWidth={2} fill="none" />
+          </g>
 
           <SimulationTooltip
             xScale={xScale}

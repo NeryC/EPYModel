@@ -9,7 +9,6 @@ type LineGenerator = (
 export const drawLines = (
   dataLine: LineGenerator,
   svgChart: d3.Selection<SVGSVGElement, unknown, null, undefined>,
-  type: string,
   xScale: d3.ScaleLinear<number, number>,
   yScale: d3.ScaleLinear<number, number>,
   data: DataPoint[],
@@ -18,7 +17,7 @@ export const drawLines = (
 ): void => {
   const d = dataLine(xScale, yScale)(data);
 
-  svgChart.select(`#${type}`).attr("d", d?.match(/NaN|undefined/) ? "" : d);
+  svgChart.select("path.simulation-value").attr("d", d?.match(/NaN|undefined/) ? "" : d);
 
   // opacity en 0 si lo quiero quitar
   // xAxisGroup.selectAll("line").attr("stroke", "rgba(128, 128, 128, 0)");

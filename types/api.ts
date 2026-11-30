@@ -11,6 +11,8 @@ export interface ApiResponse<T = any> {
 export interface DataPoint {
   fecha: string;
   day?: number;
+  /** Patients needing intensive care in a simulated ICU point (including occupied beds). */
+  demand?: number;
   value?: number;
   uncertainty_lower?: number;
   uncertainty_upper?: number;
