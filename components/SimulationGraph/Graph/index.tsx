@@ -75,7 +75,7 @@ const Graph = ({
 
   const baseLineData = {
     xField: dayField,
-    isSmooth: !isIcu,
+    isSmooth: false,
   };
 
   const dataLine = basicDeclareLineD3(baseLineData, valueField);
