@@ -42,9 +42,14 @@ async function verify(page, origin, directory) {
     const rows=Array.from(svg?.closest('div.rounded-lg')?.querySelectorAll('tbody tr') || []);
     const path=svg?.querySelector('.simulation-value')?.getAttribute('d')||'';
     return (path.match(/L/g)||[]).length===179 && !path.includes('C') &&
-      rows.length===(key==='uci'?180:19) && rows.every(row=>{
+      rows.length===((key==='uci'||key==='hospitalized')?180:19) && rows.every(row=>{
         const point=points[Number(row.cells[0].textContent)];
         const val=i=>Number(row.cells[i].textContent.replace(/\D/g,''));
+        if(key==='hospitalized') {
+          const icu=series.find(([id])=>id==='uci')[1][point.day];
+          const waiting=icu.demand-icu.value;
+          if(row.cells.length!==4 || val(2)!==Math.round(point.value-waiting) || val(3)!==Math.round(waiting)) return false;
+        }
         return point && val(1)===Math.round(point.value) && (key!=='uci'||(val(2)===Math.round(point.demand)&&val(3)===Math.round(point.demand-point.value)));
       });
   }),series,{timeout:30000});
@@ -68,6 +73,22 @@ async function verify(page, origin, directory) {
   }
   const peak=points.reduce((a,b)=>a.demand>b.demand?a:b);
   assert.deepEqual([peak.day,Math.round(peak.value),Math.round(peak.demand)], [109,100,168]);
+  const hospital=page.locator('div.rounded-lg').filter({has:page.locator('svg#hospitalized')}).filter({has:page.locator('table')}).last();
+  assert.match(await page.locator('[role=tooltip]').filter({hasText:'day 23'}).innerText(), /7 days before/);
+  await hospital.locator('button[aria-haspopup=menu]').click();
+  const download=page.waitForEvent('download');
+  await hospital.getByRole('menuitem',{name:'csv',exact:true}).click();
+  const file=await download;
+  const csv=await fs.readFile(await file.path(),'utf8');
+  assert.equal(file.suggestedFilename(),'hospitalized.csv');
+  const lines=csv.trim().split(/\r?\n/);
+  assert.equal(lines[0],'day,hospitalized,ward,waiting');
+  assert.equal(lines.length,181);
+  for(const line of lines.slice(1)){
+    const [day,total,ward,waiting]=line.split(',').map(Number);
+    assert.ok(Math.abs(total-ward-waiting)<1e-6);
+    assert.ok(Math.abs(waiting-(points[day].demand-points[day].value))<1e-6);
+  }
   const saturated=points.filter(x=>x.demand>100);
   assert.deepEqual([saturated[0].day,saturated.at(-1).day,saturated.length],[78,145,68]);
   assert.notEqual(await demand.getAttribute('d'),await card.locator('.simulation-value').getAttribute('d'));
