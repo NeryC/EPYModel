@@ -14,65 +14,75 @@ async function openBrowser(){
   return chromium.launch({args,env,executablePath:await serverChromium.executablePath(),headless:true});
 }
 
-
-async function verify(page, origin, directory) {
-  const site=origin+'/en/Simulador';
-  await page.goto(site,{waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForFunction(()=>window.next?.router?.isReady === true,null,{timeout:60000});
-  const chart=page.locator('svg#uci');
-  const card=page.locator('div.rounded-lg').filter({has:chart}).filter({has:page.locator('table')}).last();
-  const table=card.locator('table');
-  const demand=card.locator('path.icu-demand');
-  const form=page.locator('form').filter({has:page.locator('#uci_input')});
-  await page.locator('#uci_input').waitFor({timeout:60000});
-  async function run(capacity) {
-    await form.locator('#uci_input').fill(String(capacity));
-    await form.locator('#uci_input').press('Tab');
-    const [res]=await Promise.all([page.waitForResponse(r=>{
-      const url=new URL(r.url());
-      return url.pathname.endsWith('/api/v1/simulations') && url.searchParams.get('UCI_threshold')===String(capacity);
-    },{timeout:55000}),form.locator('button[type="submit"]').click()]);
-    assert.equal(res.status(),200);
-    const body=await res.json();assert.equal(body.success,true);
-    return body.data.uci;
-  }
-  await demand.waitFor({state:'attached',timeout:60000});
-  const initialRows=await table.locator('tbody tr').count();
-  assert.equal(initialRows,180);
-  assert.deepEqual(await table.locator('tbody tr').nth(109).locator('td').allTextContents(),['109','100','168','68']);
-  await run(99);
-  const points=await run(100);
-  await demand.waitFor({state:'attached',timeout:20000});
-  await table.locator('xpath=ancestor::details/summary').click();
-  await page.waitForFunction(()=>[...document.querySelectorAll('table')].some(t=>/Occupied ICU beds/i.test(t.caption?.textContent||'')&&t.tBodies[0].rows.length===180));
-  const cells=await table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>[...row.cells].map(td=>Number(td.textContent.replace(/[^0-9-]/g,'')))));
-  assert.equal(cells.length,points.length);
-  for(const p of points) {
-    assert.deepEqual(cells[p.day],[p.day,Math.round(p.value),Math.round(p.demand),Math.round(p.demand-p.value)]);
-    assert.ok(Math.abs(p.value-Math.min(100,p.demand))<1e-6);
-  }
-  const peak=points.reduce((a,b)=>a.demand>b.demand?a:b);
-  assert.deepEqual([peak.day,Math.round(peak.value),Math.round(peak.demand)], [109,100,168]);
-  const saturated=points.filter(x=>x.demand>100);
-  assert.deepEqual([saturated[0].day,saturated.at(-1).day,saturated.length],[78,145,68]);
-  assert.notEqual(await demand.getAttribute('d'),await card.locator('.simulation-value').getAttribute('d'));
-  const peakY=await demand.evaluate(node=>node.getBBox().y);
-  assert.ok(peakY>0);
-  await table.locator('xpath=ancestor::details/summary').click();
-  await card.scrollIntoViewIfNeeded();
-  await card.screenshot({path:directory+'/icu-chart.png',timeout:30000});
-  return {day:peak.day,demand:peak.demand,occupied:peak.value,waiting:peak.demand-peak.value,daysFull:saturated.length,pointsChecked:cells.length};
+async function simulate(page, capacity) {
+  await page.locator('#uci_input').fill(String(capacity));
+  const responsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return response.request().method() === 'GET' &&
+      url.pathname.endsWith('/api/v1/simulations') &&
+      url.searchParams.get('UCI_threshold') === String(capacity);
+  }, { timeout: 55000 });
+  const [response] = await Promise.all([responsePromise, page.locator('form button[type=submit]').click()]);
+  assert.equal(response.status(), 200, 'HTTP de simulación');
+  const {data, success} = await response.json();
+  assert.equal(success, true);
+  assert.equal(data.uci.length, 180);
+  const series=Object.entries(data).filter(([key,rows]) => Array.isArray(rows) && rows.length===180 && rows[0]?.day===0);
+  assert.equal(series.length,8);
+  await page.waitForFunction(series=>series.every(([key,points])=>{
+    const svg=document.getElementById(key);
+    const rows=Array.from(svg?.closest('div.rounded-lg')?.querySelectorAll('tbody tr') || []);
+    const path=svg?.querySelector('.simulation-value')?.getAttribute('d')||'';
+    return (path.match(/L/g)||[]).length===179 && !path.includes('C') &&
+      rows.length===(key==='uci'?180:19) && rows.every(row=>{
+        const point=points[Number(row.cells[0].textContent)];
+        const val=i=>Number(row.cells[i].textContent.replace(/\D/g,''));
+        return point && val(1)===Math.round(point.value) && (key!=='uci'||(val(2)===Math.round(point.demand)&&val(3)===Math.round(point.demand-point.value)));
+      });
+  }),series,{timeout:30000});
+  const peak = Math.max(...data.uci.map(point => point.value));
+  assert.ok(peak <= capacity);
+  const firstDeaths = data.cumulative_deaths[0].value;
+  const lastDeaths = data.cumulative_deaths.at(-1).value;
+  const query = new URL(response.url());
+  const deathTable = page.locator('table').filter({has: page.locator('caption', {hasText: /muertes|deaths/i})});
+  await page.waitForFunction(expected => [...document.querySelectorAll('table')].some(table =>
+    /muertes|deaths/i.test(table.caption?.textContent || '') &&
+    Number(table.querySelector('tbody tr:last-child td:last-child')?.textContent.replace(/\D/g,'')) === expected
+  ), Math.round(lastDeaths));
+  await deathTable.locator('xpath=ancestor::details/summary').click();
+  const displayed = await deathTable.locator('tbody tr:last-child td:last-child').innerText();
+  assert.equal(Number(displayed.replace(/\D/g, '')), Math.round(lastDeaths));
+  await deathTable.locator('xpath=ancestor::details/summary').click();
+  await page.screenshot({path: 'report/camas-' + capacity + '.png', fullPage:true});
+  return {capacity, peak, newDeaths:lastDeaths-firstDeaths, firstDeaths,
+    otherInputs: ['Rt','V_filtered','lambda_I_to_H'].map(key => query.searchParams.get(key)),
+    apiOrigin:query.origin};
 }
-async function main(){
- assert.equal(process.env.VERCEL_ENV,'preview');
- const out='report';
- await fs.mkdir(out,{recursive:true});
- const browser=await openBrowser();
- try{
-   const page=await browser.newPage({locale:'en',viewport:{width:420,height:900}});
-   const result=await verify(page,'https://epy-model-seven.vercel.app',out);
-   await fs.writeFile(out+'/result.json',JSON.stringify(result,null,2));
-   await fs.writeFile(out+'/index.html','<!doctype html><meta charset="utf-8"><title>Verificación UCI</title><h1>Gráfico UCI en producción</h1><p><a href="result.json">Resultado del escenario de 180 días</a></p><img alt="Gráfico de demanda y ocupación en producción" src="icu-chart.png">');
- }finally{await browser.close();}
+async function main() {
+  assert.equal(process.env.VERCEL_ENV, 'preview', 'Verificación exclusiva de vista previa');
+  await fs.mkdir('report', {recursive:true});
+  const browser=await openBrowser();
+  try {
+    const page=await browser.newPage({locale:'es-PY',viewport:{width:1366,height:920}});
+    const site='https://epy-model-seven.vercel.app/Simulador';
+    const response=await page.goto(site,{waitUntil:'load',timeout:60000});
+    assert.equal(response.status(),200);
+    await page.locator('#uci_input').waitFor({timeout:60000});
+    const dictionary=await page.request.get('https://epy-model-seven.vercel.app/locales/es/common.json');
+    assert.match((await dictionary.json())['uci-setting-description'], /los pacientes críticos que esperan/);
+    await page.waitForFunction(()=>window.next?.router?.isReady);
+    const limited=await simulate(page, 1);
+    const spare=await simulate(page, 5000);
+    assert.deepEqual(limited.otherInputs,spare.otherInputs);
+    assert.equal(limited.firstDeaths,spare.firstDeaths);
+    assert.equal(limited.peak,1);
+    assert.ok(spare.peak>1 && spare.peak<5000);
+    assert.ok(limited.newDeaths>spare.newDeaths);
+    const result=JSON.stringify({site,limited,spare},null,2);
+    console.log(result);
+    await fs.writeFile('report/result.json', result);
+    await fs.writeFile('report/index.html','<!doctype html><html lang="es"><meta charset="utf-8"><title>Prueba del simulador</title><h1>Prueba del simulador en producción</h1><p><a href="result.json">Resultados de los dos escenarios</a></p><p><a href="camas-1.png">Una cama UCI</a> · <a href="camas-5000.png">5.000 camas UCI</a></p></html>');
+  } finally { await browser.close(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
