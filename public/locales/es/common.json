@@ -1,8 +1,3 @@
-  "rt-list-description": "Rt objetivo por mes de 30 días. El modelo ajusta la transmisión gradualmente desde 7 días antes hasta 7 días después de cada cambio de mes. Por ejemplo, el segundo valor empieza a influir a partir del día 23. El Rt efectivo también cambia con la población susceptible.",
-  "ward-total": "Total en sala",
-  "ward-ordinary": "Sin indicación de UCI",
-  "ward-waiting": "En espera de UCI",
-  "ward-description": "Personas en sala general cada día, incluidas las personas críticas que esperan una cama UCI. La tabla separa ambos grupos.",
 {
   "language": "es",
   "es": "ESPAÑOL",
@@ -29,7 +24,7 @@
   "all-rights-reserved": "Reservados todos los derechos.",
   "chart-setting": "Configuración de los gráficos",
   "rt-list": "Rt por mes",
-  "rt-list-description": "Rt efectivo de cada mes: cuántas personas contagia, en promedio, cada persona infectada al comenzar ese mes (ya considera a quienes tienen inmunidad). Si es mayor a 1, la infección se expande; si es menor a 1, disminuye. (0 – 2,0)",
+  "rt-list-description": "Rt objetivo por mes de 30 días. El modelo ajusta la transmisión gradualmente desde 7 días antes hasta 7 días después de cada cambio de mes. Por ejemplo, el segundo valor empieza a influir a partir del día 23. El Rt efectivo también cambia con la población susceptible.",
   "smoothed-data": "Datos suavizados",
   "smoothed-data-description": "Aplica interpolación a los datos del gráfico, generando curvas más suaves en lugar de líneas rectas entre puntos.",
   "date-range": "Rango de fechas",
@@ -156,5 +151,9 @@
   "rt-month-group": "Rt mes {{month}}",
   "rt-month-decrease": "Disminuir Rt mes {{month}}",
   "rt-month-value": "Valor Rt mes {{month}}",
-  "rt-month-increase": "Aumentar Rt mes {{month}}"
+  "rt-month-increase": "Aumentar Rt mes {{month}}",
+  "ward-total": "Total en sala",
+  "ward-ordinary": "Sin indicación de UCI",
+  "ward-waiting": "En espera de UCI",
+  "ward-description": "Personas en sala general cada día, incluidas las personas críticas que esperan una cama UCI. La tabla separa ambos grupos."
 }

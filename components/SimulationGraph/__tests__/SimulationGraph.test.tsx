@@ -7,6 +7,8 @@ import graphInfoReducer, { setSimulation } from '../../../store/reducers/graphIn
 // Note: `components/SimulationGraph/index.tsx` does `export *`, which does
 // not re-export default exports, so we import the component file directly.
 import SimulationGraph from '../SimulationGraph';
+import spanish from '../../../public/locales/es/common.json';
+import english from '../../../public/locales/en/common.json';
 
 const series = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ fecha: `day-${i}`, value: i }));
@@ -31,6 +33,12 @@ function makeStore(withDemand = false) {
 }
 
 describe('SimulationGraph (smoke)', () => {
+  it('ships the ward breakdown and transition timing in both languages', () => {
+    for (const translations of [spanish, english]) {
+      expect(translations['rt-list-description']).toContain('23');
+      expect(translations['ward-waiting']).toBeTruthy();
+    }
+  });
   beforeAll(() => {
     Element.prototype.getBoundingClientRect = vi.fn(() => ({
       width: 800,
