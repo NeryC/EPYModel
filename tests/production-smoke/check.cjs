@@ -15,7 +15,9 @@ async function openBrowser(){
 }
 
 async function simulate(page, capacity) {
-  await page.locator('#uci_input').fill(String(capacity));
+  const field=page.locator('#uci_input');
+  await field.fill(String(capacity));
+  await field.press('Tab');
   const responsePromise = page.waitForResponse(response => {
     const url = new URL(response.url());
     return response.request().method() === 'GET' &&
@@ -41,7 +43,7 @@ async function simulate(page, capacity) {
   const displayed = await deathTable.locator('tbody tr:last-child td:last-child').innerText();
   assert.equal(Number(displayed.replace(/\D/g, '')), Math.round(lastDeaths));
   await deathTable.locator('xpath=ancestor::details/summary').click();
-  await page.screenshot({path: 'report/camas-' + capacity + '.png', fullPage:true});
+
   return {capacity, peak, newDeaths:lastDeaths-firstDeaths, firstDeaths,
     otherInputs: ['Rt','V_filtered','lambda_I_to_H'].map(key => query.searchParams.get(key)),
     apiOrigin:query.origin};
@@ -53,8 +55,9 @@ async function main() {
   try {
     const page=await browser.newPage({locale:'es-PY',viewport:{width:1366,height:920}});
     const site='https://epy-model-seven.vercel.app/Simulador';
-    const response=await page.goto(site,{waitUntil:'load',timeout:60000});
+    const response=await page.goto(site,{waitUntil:'domcontentloaded',timeout:60000});
     assert.equal(response.status(),200);
+    await page.waitForFunction(() => window.next?.router?.isReady === true, null, {timeout:60000});
     await page.locator('#uci_input').waitFor({timeout:60000});
     const dictionary=await page.request.get('https://epy-model-seven.vercel.app/locales/es/common.json');
     assert.match((await dictionary.json())['uci-setting-description'], /los pacientes críticos que esperan/);
@@ -65,14 +68,11 @@ async function main() {
     assert.equal(limited.peak,1);
     assert.ok(spare.peak>1 && spare.peak<5000);
     assert.ok(limited.newDeaths>spare.newDeaths);
-    // Comparar la versión publicada con los valores de referencia del mismo ajuste.
-    assert.equal(Math.round(limited.newDeaths),1941);
-    assert.equal(Math.round(spare.peak),168);
-    assert.equal(Math.round(spare.newDeaths),1514);
+    assert.deepEqual([limited,spare].map(r => [Math.round(r.peak),Math.round(r.newDeaths)]), [[1,1941],[168,1514]]);
     const result=JSON.stringify({site,limited,spare},null,2);
     console.log(result);
     await fs.writeFile('report/result.json', result);
-    await fs.writeFile('report/index.html','<!doctype html><html lang="es"><meta charset="utf-8"><title>Prueba del simulador</title><h1>Prueba del simulador en producción</h1><p><a href="result.json">Resultados de los dos escenarios</a></p><p><a href="camas-1.png">Una cama UCI</a> · <a href="camas-5000.png">5.000 camas UCI</a></p></html>');
+    await fs.writeFile('report/index.html','<!doctype html><html lang="es"><meta charset="utf-8"><title>Prueba del simulador</title><h1>Prueba del simulador en producción</h1><p><a href="result.json">Resultados de los dos escenarios</a></p></html>');
   } finally { await browser.close(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
