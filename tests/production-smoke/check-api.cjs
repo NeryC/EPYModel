@@ -21,6 +21,7 @@ async function main(){
   assert.equal(results[0].peak,1);
   assert.ok(results[1].peak>1 && results[1].peak<5000);
   assert.ok(results[0].deaths>results[1].deaths);
+  assert.deepEqual(results.map(r=>[Math.round(r.peak),Math.round(r.deaths)]),[[1,1941],[168,1514]]);
   await fs.mkdir('report',{recursive:true});
   await fs.writeFile('report/index.html','<!doctype html><meta charset="utf-8"><title>API de producción</title><pre>'+JSON.stringify(results,null,2)+'</pre>');
 }
