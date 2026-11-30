@@ -15,12 +15,12 @@ type SubtitleProps =
       type: SimulationSubtitleType;
     };
 
-const Subtitle = memo(function Subtitle({ type }: SubtitleProps) {
+const Subtitle = memo(function Subtitle({ type, page }: SubtitleProps) {
   const { t } = useTranslation("common");
 
   return (
     <p className="whitespace-pre-line pt-1 text-sm md:text-base text-text-secondary font-normal leading-snug">
-      {t(`${type}-subtitle`)}
+      {t(page === "simulation" && type === "hospitalized" ? "ward-description" : `${type}-subtitle`)}
     </p>
   );
 });

@@ -28,11 +28,18 @@ interface SimulationGraphProps {
  */
 const SimulationGraph = ({ type }: SimulationGraphProps) => {
   const rawData = useSelector(selectRawDataSimulation(type)) as DataPoint[];
+  const icu = useSelector(selectRawDataSimulation("uci"));
   const uciThreshold = useSelector(selectSimulationUciThreshold);
   const { t } = useTranslation("common");
   const titleKey = `${type}-simulation`;
   const showDemand = type === "uci" && rawData.some(point => point.demand != null);
-  const rows = showDemand ? rawData.map(point => ({
+  const showWard = type === "hospitalized" && rawData.length === icu.length &&
+    rawData.length > 0 && rawData.every((p, i) => p.day != null && p.day === icu[i].day &&
+      p.value != null && icu[i].value != null && icu[i].demand != null);
+  const rows = showWard ? rawData.map((point, i) => {
+    const waiting = icu[i].demand! - icu[i].value!;
+    return { ...point, waiting, ward: point.value! - waiting };
+  }) : showDemand ? rawData.map(point => ({
     ...point,
     waiting: point.demand != null && point.value != null ? point.demand - point.value : undefined,
   })) : rawData;
@@ -40,6 +47,10 @@ const SimulationGraph = ({ type }: SimulationGraphProps) => {
     { key: "value", label: t("icu-occupied") },
     { key: "demand", label: t("icu-demand") },
     { key: "waiting", label: t("icu-waiting") },
+  ] : showWard ? [
+    { key: "value", label: t("ward-total") },
+    { key: "ward", label: t("ward-ordinary") },
+    { key: "waiting", label: t("ward-waiting") },
   ] : undefined;
 
   return (
@@ -50,7 +61,7 @@ const SimulationGraph = ({ type }: SimulationGraphProps) => {
       </div>
       <Subtitle page="simulation" type={type} />
       <Graph type={type} data={rawData} uciThreshold={type === "uci" ? uciThreshold : undefined} />
-      <DataTable title={t(titleKey)} data={rows} columns={columns} sampleEvery={showDemand ? 1 : undefined} />
+      <DataTable title={t(titleKey)} data={rows} columns={columns} sampleEvery={columns ? 1 : undefined} />
     </div>
   );
 };
