@@ -1,3 +1,8 @@
+  "rt-list-description": "Rt objetivo por mes de 30 días. El modelo ajusta la transmisión gradualmente desde 7 días antes hasta 7 días después de cada cambio de mes. Por ejemplo, el segundo valor empieza a influir a partir del día 23. El Rt efectivo también cambia con la población susceptible.",
+  "ward-total": "Total en sala",
+  "ward-ordinary": "Sin indicación de UCI",
+  "ward-waiting": "En espera de UCI",
+  "ward-description": "Personas en sala general cada día, incluidas las personas críticas que esperan una cama UCI. La tabla separa ambos grupos.",
 {
   "language": "es",
   "es": "ESPAÑOL",

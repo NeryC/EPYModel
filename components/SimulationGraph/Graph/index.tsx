@@ -150,7 +150,7 @@ const Graph = ({
         aria-describedby={`${type}-sim-desc`}
       >
         <title id={`${type}-sim-title`}>{t(`${type}-simulation`)}</title>
-        <desc id={`${type}-sim-desc`}>{t(`${type}-subtitle`)}</desc>
+        <desc id={`${type}-sim-desc`}>{t(type === "hospitalized" ? "ward-description" : `${type}-subtitle`)}</desc>
         <g id="elements" transform={`translate(${left},${top})`}>
           {width > 0 && (
             <clipPath id={clip}>

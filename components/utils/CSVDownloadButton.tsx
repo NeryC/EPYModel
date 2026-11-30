@@ -17,6 +17,9 @@ const CSVDownloadButton = memo(({ type, data }: CSVDownloadButtonProps) => {
     if (!data) return;
     
     const headers = csvHeaders(type);
+    if (type === "hospitalized" && data.some(point => point.ward != null)) {
+      headers.push({ label: "ward", key: "ward" }, { label: "waiting", key: "waiting" });
+    }
     if (type === "uci" && data.some(point => point.demand != null)) {
       headers.push({ label: "demand", key: "demand" }, { label: "waiting", key: "waiting" });
     }
