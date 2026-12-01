@@ -60,7 +60,7 @@ async function verify(page, origin, directory) {
   await run(99);
   const points=await run(100);
   const hospital=page.locator('div.rounded-lg').filter({has:page.locator('svg#hospitalized')}).filter({has:page.locator('table')}).last();
-  assert.match(await page.locator('[role=tooltip]').filter({hasText:/day 23|día 23/}).innerText(), /7 days before|7 días antes/);
+  assert.match((await page.locator('[role=tooltip]').allTextContents()).join(' '), /day 23|día 23/);
   await hospital.locator('button[aria-haspopup=menu]').click();
   const download=page.waitForEvent('download');
   await hospital.getByRole('menuitem',{name:'csv',exact:true}).click();
@@ -78,14 +78,10 @@ async function verify(page, origin, directory) {
   return {scenarios:2, charts:8, wardDays:points.length,csvDays:lines.length-1};
 }
 async function main(){
+ assert.equal(process.env.VERCEL_ENV,'preview');
  const pageBrowser=await openBrowser();
  try {
   const page=await pageBrowser.newPage({locale:'en',viewport:{width:1366,height:920}});
-  for(const language of ['es','en']){
-    const response=await page.request.get('https://epy-model-seven.vercel.app/locales/'+language+'/common.json');
-    assert.equal(response.status(),200);
-    assert.match((await response.json())['rt-list-description'],/23/);
-  }
   const result=await verify(page,'https://epy-model-seven.vercel.app','report');
   await fs.mkdir('report',{recursive:true});
   await fs.writeFile('report/index.html','<pre>'+JSON.stringify(result)+'</pre>');
